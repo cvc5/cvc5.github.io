@@ -45,14 +45,18 @@
  *     Re-scans for placeholders (useful for dynamically inserted
  *     content). Defaults to document when no argument is given.
  *
- * Clicking a button opens the solver page in a new tab with the code
- * passed through the URL hash: <solver-url>#smt=<encoded code>.
+ * Clicking a button opens the cvc5 app in a new tab with the code in the
+ * URL hash, as the app's own share links hold it:
+ *
+ *   <solver-url>#code=<base64url(deflate-raw(JSON {code}))>
+ *
+ * The link is built with CompressionStream, which the app needs as well to
+ * read it: in a browser without it, no button is shown.
  */
 (function () {
   'use strict';
 
-  // The cvc5 online app (https://github.com/cvc5/webapp), which opens and
-  // runs the problem after #smt=.
+  // The cvc5 online app (https://github.com/cvc5/webapp).
   var DEFAULT_SOLVER_URL = '../../app/';
 
   var HIGHLIGHT_SELECTOR =
@@ -157,6 +161,35 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Link encoding (the format of #code= in the cvc5 app, src/app/core/share.ts)
+  // ---------------------------------------------------------------------------
+
+  var CAN_ENCODE = typeof CompressionStream === 'function';
+
+  /**
+   * Resolves to the hash that opens `code` in the app:
+   *   #code=<base64url(deflate-raw(JSON.stringify({ code: code })))>
+   */
+  function codeHash(code) {
+    var bytes = new TextEncoder().encode(JSON.stringify({ code: code }));
+    var compressed = new Blob([bytes])
+      .stream()
+      .pipeThrough(new CompressionStream('deflate-raw'));
+    return new Response(compressed).arrayBuffer().then(function (buffer) {
+      var data = new Uint8Array(buffer);
+      var binary = '';
+      for (var i = 0; i < data.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
+      }
+      var base64url = btoa(binary)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+      return '#code=' + base64url;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Component
   // ---------------------------------------------------------------------------
 
@@ -173,24 +206,35 @@
       window.SMT_SOLVER_URL ||
       DEFAULT_SOLVER_URL;
 
-    var link = document.createElement('a');
-    link.className = 'smt-run-btn';
-    link.href = solverUrl + '#smt=' + encodeURIComponent(code);
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.title = 'Open and run this formula in the CVC5 solver';
-    link.innerHTML = PLAY_ICON + ' Run';
-
-    // Replace any inline content with the button. For the selector and
-    // previous-sibling cases the placeholder is empty anyway, so this
-    // is equivalent to appending.
-    placeholder.textContent = '';
-    placeholder.appendChild(link);
+    // Set before the asynchronous encoding, so a second init() in the
+    // meantime leaves this placeholder alone.
     placeholder.setAttribute('data-smt-run-initialized', 'true');
+
+    codeHash(code).then(
+      function (hash) {
+        var link = document.createElement('a');
+        link.className = 'smt-run-btn';
+        link.href = solverUrl + hash;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.title = 'Open this formula in cvc5 online';
+        link.innerHTML = PLAY_ICON + ' Run';
+
+        // Replace any inline content with the button. For the selector and
+        // previous-sibling cases the placeholder is empty anyway, so this
+        // is equivalent to appending.
+        placeholder.textContent = '';
+        placeholder.appendChild(link);
+      },
+      function (error) {
+        console.warn('smt-runner: could not build the link', error);
+      }
+    );
   }
 
   /** Scans a root element for placeholders and upgrades them. */
   function init(root) {
+    if (!CAN_ENCODE) return;
     injectStyles();
     var scope = root || document;
     var placeholders = scope.querySelectorAll(PLACEHOLDER_SELECTOR);
