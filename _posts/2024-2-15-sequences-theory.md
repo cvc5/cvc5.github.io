@@ -207,7 +207,7 @@ The solver is capable of efficiently solving
 both industrial benchmark 
 from the move-prover,
 as well as hand-crafted ones.
-[Check it out for yourself](https://cvc5.github.io/app/#examples%2Fsmt-lib%2Fsequences)!
+[Check it out for yourself](https://cvc5.github.io/app/#example=cvc5/sequences.smt2)!
 
 
 #### [Yoni Zohar](https://u.cs.biu.ac.il/~zoharyo1/) is a faculty member at Bar-Ilan University. His research interests are automated reasoning, satisfiability modulo theories, proof theory, and verification.
