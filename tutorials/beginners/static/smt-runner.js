@@ -33,11 +33,11 @@
  *
  * Per-button solver URL override:
  *
- *   <div class="smt-run" data-solver-url="../../appjs/index.html"></div>
+ *   <div class="smt-run" data-solver-url="../../app/"></div>
  *
  * Global configuration (optional, set before this script loads):
  *
- *   <script>window.SMT_SOLVER_URL = '../../appjs/index.html';</script>
+ *   <script>window.SMT_SOLVER_URL = '../../app/';</script>
  *
  * Public API:
  *
@@ -51,7 +51,9 @@
 (function () {
   'use strict';
 
-  var DEFAULT_SOLVER_URL = '../../appjs/index.html';
+  // The cvc5 online app (https://github.com/cvc5/webapp), which opens and
+  // runs the problem after #smt=.
+  var DEFAULT_SOLVER_URL = '../../app/';
 
   var HIGHLIGHT_SELECTOR =
     '.highlight-smtlib, .highlight-smt2, .highlight-smtlib2';
